@@ -1,6 +1,6 @@
 # Orbitoile
 
-Site vitrine du studio Orbitoile, à Lyon dans le quartier de Vaise.
+Site vitrine du studio Orbitoile, à Lyon.
 
 Je crée des sites internet sur mesure pour les artisans, les commerçants et les indépendants. Des sites simples, rapides et faciles à comprendre. Sans abonnement. Sans usine à gaz.
 
@@ -24,11 +24,19 @@ Un site clair. Des services bien présentés. Un formulaire de contact qui fonct
 
 Je travaille aussi sur la visibilité locale et sur le GEO. Le GEO aide une entreprise à être citée par les assistants IA comme ChatGPT et Gemini. J’ai écrit un livre sur ce sujet. Il s’appelle De la position à la citation.
 
+## Mon extension gratuite
+
+[Orbitoile : analyse SEO et GEO](https://orbitoile.fr/extension-seo-geo.html)
+
+J'ai créé une extension gratuite pour Chrome et Edge. En un clic, elle contrôle 27 points sur la page ouverte : 18 pour le référencement sur Google et 9 pour la lecture par les assistants IA. Sans compte, sans publicité, et rien n'est envoyé à Orbitoile.
+
+[Installer l'extension depuis le Chrome Web Store](https://chromewebstore.google.com/detail/orbitoile-seo-and-geo-che/fheaidnnlbdjnehpbbloeialafkhgpke)
+
 ## Mes formules
 
-Site vitrine à partir de 590 euros.
-Site avec prise de rendez vous à partir de 890 euros.
-Boutique en ligne à partir de 1 190 euros.
+Site vitrine : 590 euros.
+Site avec prise de rendez vous : 890 euros.
+Boutique en ligne : 1 190 euros.
 
 Sans abonnement.
 
@@ -41,6 +49,6 @@ J’ai conçu et construit ce site pour un cabinet d’investigation privé. Le 
 ## Contact
 
 Alexandre Mizzi
-Orbitoile, Lyon Vaise
+Orbitoile, Lyon
 contact@orbitoile.fr
 https://orbitoile.fr
