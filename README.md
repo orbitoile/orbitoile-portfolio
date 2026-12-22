@@ -46,6 +46,14 @@ Sentinelle Investigations : https://sentinelle-investigations.fr
 
 J’ai conçu et construit ce site pour un cabinet d’investigation privé. Le fondateur a laissé un avis Google de 5 sur 5 pour mon travail. Orbitoile est cité en bas de chaque page du site.
 
+## Mon livre
+
+Je suis l'auteur de « De la position à la citation », un livre sur le GEO qui explique comment les moteurs génératifs choisissent leurs réponses et comment être cité dedans.
+
+Broché : 19,69 euros sur [Amazon.fr](https://www.amazon.fr/dp/B0HX5VFD2R)
+
+Kindle : 12,16 euros sur [Amazon.fr](https://www.amazon.fr/dp/B0HX5DPWWK)
+
 ## Contact
 
 Alexandre Mizzi
