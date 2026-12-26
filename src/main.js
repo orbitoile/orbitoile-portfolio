@@ -241,12 +241,10 @@ function run() {
 
   /* titre d'ouverture : mot par mot */
   const wds = []; if (!STATIC) { const h1 = document.querySelector('h1'); [...h1.childNodes].forEach(n => { const box = n.nodeType === 3 ? n : n.firstChild; const f = document.createDocumentFragment(); box.textContent.split(/(\s+)/).forEach(w => { if (!w.trim()) { f.append(w); return; } const s = document.createElement('span'), i = document.createElement('span'); s.className = 'wd'; i.textContent = w; s.append(i); f.append(s); wds.push(i); }); box.replaceWith(f); }); }
-  const nums = $$('[data-n]').map(el => ({ el, to: +el.dataset.n, from: +el.dataset.from || 0, v: -1 }));
   const pr = new Vector3(), set = (el, a) => { for (const n in a) el.setAttribute(n, a[n]); };
   function dom() {
     for (const p of panels) { let v = smooth(p.a, p.a + .14, c) * (1 - smooth(p.b - .14, p.b, c)); if (p.a < 0) v = (1 - smooth(p.b - .2, p.b, c)) * smooth(.42, .5, intro); if (Math.abs(v - p.v) < .002) continue; p.v = v; p.el.style.opacity = v.toFixed(3); p.el.style.visibility = v > .01 ? 'visible' : 'hidden'; if (p.box) p.box.style.transform = `translateY(${((1 - v) * 26).toFixed(1)}px)`; }
     if (intro < 1 || !wdone) { wds.forEach((w, i) => { w.style.transform = `translateY(${((1 - eOut3(clamp((intro - .45 - i * .06) / .28, 0, 1))) * 115).toFixed(1)}%)`; }); wdone = intro >= 1; }
-    for (const n of nums) { const q = eOut3(smooth(2.7, 3.0, c)), v = Math.round(lerp(n.from, n.to, q)); if (v !== n.v) { n.v = v; n.el.textContent = v; } }
     for (const l of letters) { const d = +l.style.getPropertyValue('--d'); l.style.setProperty('--lp', eOut3(smooth(8.62 + d * .03, 8.8 + d * .03, c)).toFixed(3)); }
     const fo = smooth(8.76, 8.9, c).toFixed(3); for (const f of finals) f.style.setProperty('--fo', fo);
     opSat.style.transform = `rotate(${(c / CEND * 360).toFixed(1)}deg)`; opW.style.opacity = (1 - smooth(8.5, 8.65, c)).toFixed(3);
