@@ -14,14 +14,18 @@
 <meta property="og:description" content="Création de sites internet sur mesure, sans page builder ni abonnement, et référencement local pour les artisans, commerçants et indépendants de Lyon. Par Alexandre Mizzi.">
 <meta property="og:image" content="https://orbitoile.github.io/orbitoile-portfolio/assets/img/og-orbitoile.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://orbitoile.github.io/orbitoile-portfolio/">
+<link rel="alternate" hreflang="fr" href="https://orbitoile.github.io/orbitoile-portfolio/">
+<link rel="alternate" hreflang="en" href="https://orbitoile.github.io/orbitoile-portfolio/en/">
+<link rel="alternate" hreflang="x-default" href="https://orbitoile.github.io/orbitoile-portfolio/">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=3d5">
-<script src="assets/js/gate.js?v=3d5"></script>
-<script src="assets/js/voyage.js?v=3d5" defer></script>
+<link rel="stylesheet" href="assets/css/style.css?v=3d8">
+<script src="assets/js/gate.js?v=3d8"></script>
+<script src="assets/js/voyage.js?v=3d8" defer></script>
 </head>
-<body>
+<body data-words="sur mesure|sans abonnement|à Lyon">
 <a class="skip-link js-contact" href="#contact">Aller au contact</a>
 <canvas id="scene" aria-hidden="true"></canvas>
 
@@ -30,7 +34,13 @@
     <img src="assets/img/logo-orbitoile.png" width="40" height="40" alt="">
     <span class="brand-txt"><strong>ORBITOILE</strong><small>STUDIO DIGITAL · CRÉATION WEB</small></span>
   </a>
-  <a class="top-cta js-contact" href="#contact">Contact</a>
+  <button class="menu-b" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <nav class="menu" id="menu" aria-label="Sommaire">
+    <a href="#formules" data-c="3.56" data-a="3.2" data-b="4">Formules</a>
+    <a href="#realisations" data-c="5.64" data-a="5.3" data-b="7.95">Réalisations</a>
+    <a class="top-cta js-contact" href="#contact">Contact</a>
+    <a class="lang" href="en/index.html" hreflang="en" lang="en" aria-label="English version">EN</a>
+  </nav>
 </header>
 
 <main class="track" id="debut">
@@ -40,11 +50,23 @@
       <p class="sub">Création de sites internet sur mesure à Lyon, par Alexandre Mizzi.</p>
       <p class="cue"><span></span>Faites défiler</p>
     </div>
+    <form class="nf" id="nf" autocomplete="off">
+      <label for="nom">Comment s’appelle votre entreprise&nbsp;?</label>
+      <div><input id="nom" name="nom" type="text" maxlength="32" placeholder="Votre nom, tissé en 3D" enterkeyhint="go"><button type="submit" aria-label="Tisser mon nom">Tisser</button></div>
+      <p class="nf-a">Écrit point par point. Rien n’est envoyé.</p>
+      <p class="nf-b" role="status">Faites défiler : votre nom vous attend dans le globe.</p>
+    </form>
   </section>
 
   <div class="panel p-top" data-in="1" data-out="1.85">
     <div class="box">
       <p class="say">Chaque site est écrit en code, <em>sans page builder</em> ni abonnement.</p>
+    </div>
+  </div>
+
+  <div class="panel p-mid" data-in="1.98" data-out="2.64">
+    <div class="box">
+      <p class="say">Point après point, <em>le site prend forme</em>.</p>
     </div>
   </div>
 
@@ -59,7 +81,7 @@
     </div>
   </div>
 
-  <section class="panel p-rings" data-in="3.24" data-out="3.9">
+  <section class="panel p-rings" id="formules" data-in="3.24" data-out="3.9">
     <div class="box">
       <h2>Trois formules, <em>trois orbites</em>.</h2>
       <ul class="tags">
@@ -75,7 +97,7 @@
     <p class="sr">Sur mesure. Sans abonnement. À Lyon.</p>
   </div>
 
-  <section class="panel p-show" data-in="5.38" data-out="5.94">
+  <section class="panel p-show" id="realisations" data-in="5.38" data-out="5.89">
     <div class="box">
       <h2>Sentinelle <em>Investigations</em></h2>
       <p class="sub">Agence de détective privé à Lyon. Un site fait sur mesure.</p>
@@ -83,7 +105,7 @@
     </div>
   </section>
 
-  <section class="panel p-show alt" data-in="6.08" data-out="6.6">
+  <section class="panel p-show alt" data-in="6.14" data-out="6.53">
     <div class="box">
       <h2>Morel <em>Électricité</em></h2>
       <p class="sub">Site de démonstration pour un électricien. Entreprise fictive.</p>
@@ -91,7 +113,7 @@
     </div>
   </section>
 
-  <section class="panel p-show" data-in="6.74" data-out="7.26">
+  <section class="panel p-show" data-in="6.80" data-out="7.21">
     <div class="box">
       <h2>Corval <em>Plomberie</em></h2>
       <p class="sub">Site de démonstration pour un plombier. Entreprise fictive.</p>
@@ -99,7 +121,7 @@
     </div>
   </section>
 
-  <section class="panel p-show alt" data-in="7.4" data-out="7.92">
+  <section class="panel p-show alt" data-in="7.46" data-out="7.92">
     <div class="box">
       <h2>Maison <em>Calixte</em></h2>
       <p class="sub">Site de démonstration pour un restaurant. Entreprise fictive.</p>
@@ -107,13 +129,19 @@
     </div>
   </section>
 
+  <div class="panel p-you" data-in="7.97" data-out="8.27" data-f=".07">
+    <div class="box">
+      <p class="say">Et <em data-you>le vôtre</em>&nbsp;?</p>
+    </div>
+  </div>
+
   <section class="panel p-final" id="contact" data-in="8.56" data-out="99">
     <div class="final">
       <p class="mark" aria-hidden="true">
         <span class="w w1"><span class="l" style="--d:5"><span>O</span></span><span class="l" style="--d:4"><span>R</span></span><span class="l" style="--d:3"><span>B</span></span><span class="l" style="--d:2"><span>I</span></span><span class="l" style="--d:1"><span>T</span></span></span><span class="w w2"><span class="o-slot"></span><span class="l" style="--d:1"><span>I</span></span><span class="l" style="--d:2"><span>L</span></span><span class="l" style="--d:3"><span>E</span></span></span>
       </p>
       <div class="final-txt">
-        <h2 class="final-title">Parlons de <em>votre projet</em>.</h2>
+        <h2 class="final-title">Parlons de <em data-you>votre projet</em>.</h2>
         <p class="final-sub">Devis gratuit et sans engagement, réponse sous 48&nbsp;h.</p>
       </div>
       <div class="final-cta">

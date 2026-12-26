@@ -30,12 +30,12 @@ export const COMMON = /* glsl */`
     clip.xy = n*clip.w; return clip;
   }
   float edgeFade(vec2 lp, float e){ return mix((1. - smoothstep(1.05, 1.5, abs(lp.y)))*(1. - smoothstep(2.4, 3.1, abs(lp.x))), 1., smoothstep(.3, .95, e)); }
-  float textMask(vec4 clip){ vec2 n = clip.xy/max(clip.w, .02); return mix(1., smoothstep(-.42, .12, n.y - max(0., n.x - .1)*.55*step(1., uAspect)), uMask); }
+  float textMask(vec4 clip){ vec2 n = clip.xy/max(clip.w, .02); return mix(1., smoothstep(-.34, .3, n.y - .1*step(1., uAspect)), uMask); }
 `;
 
 export const DUST_V = COMMON + /* glsl */`
   attribute vec2 aLP; attribute vec4 aM, aW12, aW3R;
-  uniform float uSpin, uSolid, uFrom, uTo, uMix, uIntro, uWZ, uSizeW, uSize, uRingA; uniform mat3 uRM[3]; uniform vec3 uRR;
+  uniform vec3 uHP, uHX, uHY; uniform float uHS, uSpin, uSolid, uFrom, uTo, uMix, uIntro, uWZ, uSizeW, uSize, uRingA; uniform mat3 uRM[3]; uniform vec3 uRR;
   varying vec3 vC; varying float vA, vSoft;
   vec3 ringPos(){
     int i = int(aW3R.z + .5); float a = aW3R.w + uSpin*(i == 1 ? -.045 : .06), r = i == 0 ? uRR.x : i == 1 ? uRR.y : uRR.z;
@@ -55,6 +55,9 @@ export const DUST_V = COMMON + /* glsl */`
     else if (s < 4.5) {
       vec2 w = s < 2.5 ? aW12.xy : s < 3.5 ? aW12.zw : aW3R.xy;
       p = vec3(w, uWZ + (aM.y - .5)*.012 + sin(uTime*1.3 + aM.z*30.)*.0015); size = uSizeW*(.85 + .5*aM.y); al = 1. - uSolid;
+      col = mix(vec3(.004, .137, .376), vec3(.09, .38, .9), smoothstep(.45, 1., aM.z));
+    } else if (s > 5.5) {   /* le nom du visiteur, écrit au-dessus de la toile */
+      p = uHP + aW3R.x*uHX + aW3R.y*uHY + vec3(0., 0., (aM.y - .5)*.05 + sin(uTime*1.2 + aM.z*30.)*.006); size = uSizeW*uHS*(.85 + .5*aM.y); al = 1.;
       col = mix(vec3(.004, .137, .376), vec3(.09, .38, .9), smoothstep(.45, 1., aM.z));
     } else { p = ambient(); size = uSize*(.25 + .5*aM.y); al = step(.9, aM.x)*(.25 + .5*aM.y); col = vec3(.12, .47, .96); }
   }
@@ -154,9 +157,13 @@ export const GLOBE_F = /* glsl */`
     vec3 v = normalize(vV), n = normalize(vN);
     if (!gl_FrontFacing) {
       if (uRev < .5) discard;
-      vec2 s = vClip.xy/vClip.w*vec2(max(uAspect, .75), 1.); float r = length(s);
-      vec3 c = mix(vec3(.985, .995, 1.), vec3(.80, .895, 1.), smoothstep(.15, 1.05, r)); c = mix(c, vec3(.50, .73, 1.), smoothstep(.85, 2.1, r));
-      float an = atan(s.y, s.x), ray = sin(an*9. + uTime*.12) + sin(an*17. - uTime*.17 + 1.) ; c += ray*.006*smoothstep(.2, 1.2, r);
+      /* intérieur : lumière qui tombe d'en haut, reflets d'eau sur la paroi, bleu plus profond en bas */
+      vec2 s = vClip.xy/vClip.w*vec2(max(uAspect, .75), 1.); float r = length(s*vec2(.72, 1.) - vec2(0., .10));
+      vec3 c = mix(vec3(.995, 1., 1.), vec3(.76, .875, 1.), smoothstep(.10, .95, r)); c = mix(c, vec3(.30, .58, .97), smoothstep(.75, 1.75, r)); c = mix(c, vec3(.16, .42, .88), .55*smoothstep(-.35, -1.15, s.y));
+      vec2 p = vec2(vP.x*3.1 + vP.z*2.2, vP.y*3.6 - vP.z*1.7), i = p; float t = uTime*.22; 
+      for (int q = 0; q < 4; q++) { float w = t*(1. - 3./float(q + 1)); i = p + vec2(cos(w - i.x) + sin(w + i.y), sin(w - i.y) + cos(w + i.x)); }
+      float ca = abs(sin(i.x*.9 + i.y*.6))*abs(cos(i.y*.8 - i.x*.5)); ca = pow(ca, 3.5); c = mix(c, vec3(.93, .975, 1.), ca*smoothstep(.25, 1.0, r)*.62);
+      float sh = pow(max(0., sin(s.x*3.1 + s.y*1.1 + uTime*.05)*.5 + .5), 5.)*smoothstep(-.9, 1., s.y); c = mix(c, vec3(1.), sh*.38);
       gl_FragColor = vec4(c, 1.); return;
     }
     vec2 q = n.xy - vec2(-.35, .4); float g = length(q)/1.05;
@@ -186,4 +193,23 @@ export const RING_F = /* glsl */`
     float t = fract(uSat - vU), tr = uHasSat*pow(max(0., 1. - t/.2), 2.); c = mix(c, vec3(1., .52, .12), min(1., tr*1.25));
     float head = 1. - smoothstep(0., .05, uProg - vU); head *= step(uProg, .999); c = mix(c, vec3(1.), head*.7);
     gl_FragColor = vec4(c, clamp(uA + tr*.4 + uH*.4, 0., 1.));
+  }`;
+
+/* la toile elle-même : un tissu satiné, éclairé, qui se referme en globe */
+export const CLOTH_V = COMMON + /* glsl */`
+  attribute vec2 aLP; uniform mat3 uM0; varying vec3 vN, vV; varying float vA, vE, vH;
+  vec3 sp(vec2 l){ return uM0*vec3(cos(l.y)*sin(l.x), sin(l.y), cos(l.y)*cos(l.x)); }
+  void main(){
+    float e, h, e2, h2; vec3 p = net(position, aLP, e, h); vec2 d = vec2(.03, 0.);
+    vec3 a = net(sp(aLP + d.xy), aLP + d.xy, e2, h2), b = net(sp(aLP + d.yx), aLP + d.yx, e2, h2);
+    vN = normalize(cross(a - p, b - p)); vec4 w = modelMatrix*vec4(p, 1.); vV = cameraPosition - w.xyz; vE = e; vH = h;
+    gl_Position = push(projectionMatrix*viewMatrix*w); vA = edgeFade(aLP, e)*textMask(gl_Position)*(1. - .75*smoothstep(7., 15., gl_Position.w)); gl_Position.z += .0022*gl_Position.w;
+  }`;
+export const CLOTH_F = /* glsl */`
+  uniform float uCA; uniform vec2 uLight; varying vec3 vN, vV; varying float vA, vE, vH;
+  void main(){
+    vec3 v = normalize(vV), n = normalize(vN); if (dot(n, v) < 0.) n = -n;
+    vec3 L = normalize(vec3(-.45 + uLight.x*.35, .75, .55 - uLight.y*.2)); float l = dot(n, L)*.5 + .5, f = pow(1. - abs(dot(n, v)), 2.2), s = pow(max(dot(reflect(-L, n), v), 0.), 26.), s2 = pow(max(dot(reflect(-L, n), v), 0.), 5.);
+    vec3 c = mix(vec3(.10, .34, .86), vec3(.42, .68, 1.), smoothstep(.30, .68, l)); c = mix(c, vec3(.93, .97, 1.), smoothstep(.62, .90, l)); c = mix(c, vec3(.22, .50, .97), f*.5); c += vec3(.55, .42, .25)*s + vec3(.14, .11, .05)*s2;
+    float a = uCA*vA*mix(.88, .55, vE); if (a < .015) discard; gl_FragColor = vec4(min(c, 1.), a);
   }`;

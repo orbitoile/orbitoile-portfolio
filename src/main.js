@@ -11,6 +11,7 @@ import {
 import * as S from './shaders.js';
 import './page.js';
 
+const BASE = new URL('../img/', document.currentScript.src).href;   /* images, que la page soit en français ou en anglais */
 const de = document.documentElement, cv = document.getElementById('scene'), CEND = 9.1;
 const STATIC = de.classList.contains('static'), PI = Math.PI, TAU = PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
@@ -60,6 +61,13 @@ function run() {
     void main(){ vec3 c = mix(vec3(.898, .935, .992), vec3(.965, .98, 1.), smoothstep(-1., .7, v.y)); float d = length((v - vec2(-.25, .45) - uLight*vec2(.12, -.08))*vec2(uAspect, 1.));
       c = mix(c, vec3(1.), .75*exp(-d*d*.9)); c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.2)))*43758.5) - .5)/200.; gl_FragColor = vec4(c, 1.); }`, {}, { depthTest: false, transparent: false })), 0);
 
+  /* tissu */
+  const M0 = new Matrix3().setFromMatrix4(new Matrix4().copy(A4).multiply(new Matrix4().makeRotationY(AY0)).invert()), uCA = u(0);
+  { const nx = MOBILE ? 96 : 200, ny = MOBILE ? 60 : 110, a = [], l = [], ix = [], v = new Vector3();
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const lam = (i / nx - .5) * TAU * .9995, phi = (j / ny - .5) * PI * .985; v.set(Math.cos(phi) * Math.sin(lam), Math.sin(phi), Math.cos(phi) * Math.cos(lam)).applyMatrix3(M0); a.push(v.x, v.y, v.z); l.push(lam, phi); if (i < nx && j < ny) { const q = j * (nx + 1) + i; ix.push(q, q + 1, q + nx + 1, q + 1, q + nx + 2, q + nx + 1); } }
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(a), 3)); g.setAttribute('aLP', new BufferAttribute(new Float32Array(l), 2)); g.setIndex(ix);
+    var clothM = add(new Mesh(g, mat(S.CLOTH_V, S.CLOTH_F, { uM0: u(M0), uCA }, { side: DoubleSide, depthWrite: true })), 1.5, G); }
+
   /* halo */
   const halo = add(new Mesh(new PlaneGeometry(2, 2), mat('varying vec2 v; void main(){ v = position.xy; gl_Position = projectionMatrix*(modelViewMatrix*vec4(0.,0.,0.,1.) + vec4(position.xy*2.35*length(modelMatrix[0].xyz), 0., 0.)); }',
     'varying vec2 v; uniform float uA; void main(){ float r = length(v); gl_FragColor = vec4(.18, .55, 1., uA*pow(max(0., 1. - r), 1.6)); }', { uA: u(0) }, { depthTest: false })), 1, G);
@@ -87,32 +95,40 @@ function run() {
     'uniform float uSatA; void main(){ float r = length(gl_PointCoord - .5)*2.; float g = pow(max(0., 1. - r), 2.4), k = 1. - smoothstep(.15, .19, r); gl_FragColor = vec4(mix(vec3(1., .45, .06), vec3(1., .97, .92), k), max(g, k)*uSatA); }', { uSatA, uSz }, { depthTest: true })), 11);
 
   /* poussière : elle tisse la toile, puis les orbites, puis les mots */
-  const D = { uSpin: u(0), uSolid: u(0), uFrom: u(0), uTo: u(1), uMix: u(0), uWZ: u(-.8), uSizeW: u(.001), uSize: u(MOBILE ? .0052 : .0042), uRingA: u(1), uRM: u(RM), uRR: u(new Vector3(...RR)) };
+  const D = { uHP: u(new Vector3()), uHX: u(new Vector3()), uHY: u(new Vector3()), uHS: u(1), uSpin: u(0), uSolid: u(0), uFrom: u(0), uTo: u(1), uMix: u(0), uWZ: u(-.8), uSizeW: u(.001), uSize: u(MOBILE ? .0052 : .0042), uRingA: u(1), uRM: u(RM), uRR: u(new Vector3(...RR)) };
   const dg = new BufferGeometry(), W12 = new BufferAttribute(new Float32Array(ND * 4), 4), W3R = new BufferAttribute(new Float32Array(ND * 4), 4);
   { const a = new Float32Array(ND * 3), l = new Float32Array(ND * 2), m = new Float32Array(ND * 4), M = A4.clone().multiply(new Matrix4().makeRotationY(AY0)).invert(), v = new Vector3(), nh = MOBILE ? 74 : 128, nl = Math.ceil(ND / nh), pm = MOBILE ? 7919 : 22769;
     for (let i = 0; i < ND; i++) { const q = (i * pm) % ND, y = (Math.floor(q / nl) + .5) / nh, x = (q % nl + (Math.floor(q / nl) % 2) * .5) / nl;   /* rangs réguliers, mélangés pour l'allègement */
-      const lam = (x - .5) * TAU * .86, phi = (y - .5) * PI * .92; v.set(Math.cos(phi) * Math.sin(lam), Math.sin(phi), Math.cos(phi) * Math.cos(lam)).applyMatrix4(M); v.toArray(a, i * 3);
+      const lam = (x - .5) * TAU * .998, phi = (y - .5) * PI * .97; v.set(Math.cos(phi) * Math.sin(lam), Math.sin(phi), Math.cos(phi) * Math.cos(lam)).applyMatrix4(M); v.toArray(a, i * 3);
       l.set([lam, phi], i * 2); m.set([Math.random(), Math.random(), Math.random(), 1], i * 4);
       const r = Math.random(); W3R.array[i * 4 + 2] = r < .42 ? 0 : r < .74 ? 1 : 2; W3R.array[i * 4 + 3] = Math.random() * TAU; }
     dg.setAttribute('position', new BufferAttribute(a, 3)); dg.setAttribute('aLP', new BufferAttribute(l, 2)); dg.setAttribute('aM', new BufferAttribute(m, 4)); dg.setAttribute('aW12', W12); dg.setAttribute('aW3R', W3R); }
   const dust = add(new Points(dg, mat(S.DUST_V, S.DUST_F, D)), 5, G);
 
   /* le mot plein, posé sur la poussière quand elle est en place : bords parfaitement nets */
-  const WM = [0, 1, 2].map(() => { const m = add(new Mesh(new PlaneGeometry(1, 1), mat('varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', 'varying vec2 v; uniform sampler2D uT; uniform float uA; void main(){ float a = texture2D(uT, v).a; gl_FragColor = vec4(mix(vec3(.004, .137, .376), vec3(.03, .22, .58), v.x), a*uA); }', { uT: u(null), uA: u(0) }, { depthTest: false })), 5.5); m.visible = false; return m; }); let sizeW = .001;
+  const WM = [0, 1, 2].map(() => { const m = add(new Mesh(new PlaneGeometry(1, 1), mat('varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', 'varying vec2 v; uniform sampler2D uT; uniform float uA; void main(){ float a = texture2D(uT, v).a; gl_FragColor = vec4(mix(vec3(.004, .137, .376), vec3(.03, .22, .58), v.x), a*uA); }', { uT: u(null), uA: u(0) }, { depthTest: false })), 5.5); m.visible = false; return m; });
   /* la réalisation : un écran en relief à l'intérieur du globe */
   const SW = 1, SH = .561, YAWS = [0, 125, 190, 315, 360].map(a => a * PI / 180), YAW = k => { const i = Math.min(3, Math.floor(k)); return lerp(YAWS[i], YAWS[i + 1], k - i); }, ALT = y => Math.sin(y * 2) * .10, STOP = [5.62, 6.32, 6.98, 7.64];
   const shows = ['realisation-sentinelle', 'demo-artisan', 'demo-plombier', 'demo-restaurant'].map((file, kk) => {
-    const hold = new Group(), show = new Group(); hold.rotation.y = -YAW(kk); hold.add(show); scene.add(hold); const uShow = u(0), uTex = u(null); const s = new Shape(), w = SW / 2 + .012, h = SH / 2 + .012, r = .03; s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.quadraticCurveTo(w, -h, w, -h + r); s.lineTo(w, h - r); s.quadraticCurveTo(w, h, w - r, h); s.lineTo(-w + r, h); s.quadraticCurveTo(-w, h, -w, h - r); s.lineTo(-w, -h + r); s.quadraticCurveTo(-w, -h, -w + r, -h);
+    const hold = new Group(), show = new Group(); hold.add(show); scene.add(hold); const uShow = u(0), uTex = u(null), uOf = u(0), uWin = u(1); const s = new Shape(), w = SW / 2 + .012, h = SH / 2 + .012, r = .03; s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.quadraticCurveTo(w, -h, w, -h + r); s.lineTo(w, h - r); s.quadraticCurveTo(w, h, w - r, h); s.lineTo(-w + r, h); s.quadraticCurveTo(-w, h, -w, h - r); s.lineTo(-w, -h + r); s.quadraticCurveTo(-w, -h, -w + r, -h);
     const g = new ExtrudeGeometry(s, { depth: .02, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 4, curveSegments: 14 }); g.translate(0, 0, -.027);
     add(new Mesh(new PlaneGeometry(1.7, 1.25), mat('varying vec2 v; void main(){ v = uv*2. - 1.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', 'varying vec2 v; uniform float uShow; void main(){ vec2 d = max(abs(v) - vec2(.42, .32), 0.); gl_FragColor = vec4(.0, .16, .5, .42*uShow*pow(max(0., 1. - length(d)*1.85), 2.2)); }', { uShow })), 8, show).position.set(.03, -.075, -.1);
     add(new Mesh(g, mat('varying vec3 n, v; void main(){ n = normalize(normalMatrix*normal); vec4 m = modelViewMatrix*vec4(position,1.); v = -m.xyz; gl_Position = projectionMatrix*m; }',
       'varying vec3 n, v; uniform float uShow; void main(){ vec3 N = normalize(n); float l = max(dot(N, normalize(vec3(-.5, .8, .5))), 0.), f = pow(1. - max(dot(N, normalize(v)), 0.), 3.); vec3 c = mix(vec3(.03, .1, .27), vec3(.3, .56, .95), l*l) + f*vec3(.5, .7, .9); gl_FragColor = vec4(c, uShow); }', { uShow }, { depthWrite: true })), 9, show);
     add(new Mesh(new PlaneGeometry(SW, SH), mat('varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', `
-      varying vec2 v; uniform sampler2D uTex; uniform float uShow; uniform vec2 uLight;
+      varying vec2 v; uniform sampler2D uTex; uniform float uShow, uOf, uWin; uniform vec2 uLight;
       void main(){ vec2 p = (v - .5)*vec2(1., .561), d = abs(p) - vec2(.5, .2805) + .022; float r = length(max(d, 0.)) - .022, a = 1. - smoothstep(-.001, .001, r); if (a < .01) discard;
-        vec3 c = texture2D(uTex, v).rgb; float s = p.x + p.y*.6 - uLight.x*.35 - .12; c += vec3(.55, .75, 1.)*(.10*(1. - smoothstep(.0, .13, abs(s))) + .05*(1. - smoothstep(0., .03, abs(s - .2)))); gl_FragColor = vec4(c, a*uShow); }`, { uTex, uShow })), 10, show).position.z = .002;
-    return { file, show, uShow, uTex }; });
-  const loadShots = () => { if (!STATIC) shows.forEach(s => new TextureLoader().load('assets/img/' + s.file + '.webp', t => { t.minFilter = LinearFilter; t.generateMipmaps = false; t.anisotropy = 8; t.colorSpace = ''; s.uTex.value = t; })); };
+        vec3 c = texture2D(uTex, vec2(v.x, 1. - uOf - (1. - v.y)*uWin)).rgb; float s = p.x + p.y*.6 - uLight.x*.35 - .12; c += vec3(.55, .75, 1.)*(.10*(1. - smoothstep(.0, .13, abs(s))) + .05*(1. - smoothstep(0., .03, abs(s - .2)))); gl_FragColor = vec4(c, a*uShow); }`, { uTex, uShow, uOf, uWin })), 10, show).position.z = .002;
+    /* reflet au sol */
+    add(new Mesh(new PlaneGeometry(SW, SH), mat('varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', 'varying vec2 v; uniform sampler2D uTex; uniform float uShow, uOf, uWin; void main(){ float a = pow(max(0., v.y - .35)/.65, 2.)*.30*smoothstep(0., .03, v.x)*smoothstep(1., .97, v.x); gl_FragColor = vec4(mix(texture2D(uTex, vec2(v.x, 1. - uOf - v.y*uWin)).rgb, vec3(.62, .80, 1.), .35), a*uShow); }', { uTex, uShow, uOf, uWin })), 8.5, show).position.set(0, -SH - .055, -.01);
+    return { file, hold, show, uShow, uTex, uOf, uWin, t: 0 }; });
+  const loadShots = () => { if (!STATIC) shows.forEach(s => new TextureLoader().load(BASE + s.file + '.webp', t => { t.minFilter = LinearFilter; t.generateMipmaps = false; t.anisotropy = 8; t.colorSpace = ''; s.uTex.value = t; s.uWin.value = Math.min(1, SH * t.image.width / t.image.height); })); };
+
+  /* ---------- Rythme : combien d'écrans de défilement pour chaque passage ----------
+     Les textes et les réalisations prennent leur temps, les passages sans texte sont courts. */
+  const SEG = [[.5, .55], [1, .3], [1.85, 1], [2.7, 1], [3.2, .95], [3.9, 1.15], [4.42, .6], [5.15, 1.15], [5.4, .3], [5.9, .95], [6.12, .35], [6.6, .85], [6.78, .3], [7.26, .85], [7.44, .3], [7.92, .85], [8.22, .8], [8.7, .5], [9.1, .45]], STOT = SEG.reduce((a, s) => a + s[1], 0);
+  const toC = s => { let a = 0, p = 0; for (const [b, n] of SEG) { if (s <= n) return a + (b - a) * s / n; s -= n; a = b; p += n; } return CEND; };
+  const toS = v => { let a = 0, p = 0; for (const [b, n] of SEG) { if (v <= b) return p + (v - a) / (b - a) * n; a = b; p += n; } return p; };
 
   /* ---------- Caméra ---------- */
   const KEYS = [
@@ -141,34 +157,44 @@ function run() {
   function measure() {
     W = Math.max(2, cv.clientWidth); H = Math.max(2, cv.clientHeight); FL = Math.min(H, W * 1.45) / (2 * Math.tan(PI / 12)); setDpr(dprMax);
     const por = H > W, off = STATIC ? [0, 0, 0] : por ? [0, -.95, 0] : [-1.45, 0, 0]; KEYS[5][2] = off; KEYS[6][2] = STATIC ? [0, 0, 0] : por ? [0, -1.0, 0] : [-1.03, 0, .96]; tangents();
-    U.uS.value.set(por ? .62 : 1.02, por ? 1.15 : 1.0);
-    if (!STATIC) track.style.height = Math.round(H * (1 + CEND * 1.15)) + 'px';
+    U.uS.value.set(por ? .62 : 1.02, por ? 1.15 : 1.0); layout();
+    if (!STATIC) track.style.height = Math.round(H * (1 + STOT)) + 'px';
     words(); slotDirty = true;
   }
   function setDpr(v) { dpr = v; renderer.setPixelRatio(v); renderer.setSize(W, H, false); U.uDpr.value = v; U.uRes.value.set(W * v / 2, H * v / 2); U.uAspect.value = W / H; }
   function measureSlot() { const r = slot.getBoundingClientRect(), q = cv.getBoundingClientRect(); if (!r.width) return; slotP = [(r.left - q.left + r.width / 2 - W / 2) * 7 / FL, -(r.top - q.top + r.height / 2 - H / 2) * 7 / FL]; slotS = r.height / 2 * 1.04 * 7 / FL; slotDirty = false; }
 
+  /* place des écrans dans le globe : l'écart entre deux sites dépend de la forme de la fenêtre, ils ne se touchent jamais */
+  const LAY = { w: 1, off: 0, hw: 1, hh: 1 };
+  function layout() {
+    const por = H > W, d = .92, hw = W / 2 / (FL * .62) * d, hh = H / 2 / (FL * .62) * d, w = por ? hw * 1.72 : Math.min(hw * .98, hh * 2.1), off = por ? 0 : Math.min(hw, hh * 1.95) * .36, r = .56, h = w / 2 + .02;
+    Object.assign(LAY, { w, off, hw, hh }); const edge = Math.atan2(off + h * Math.cos(r), Math.max(.12, .52 - h * Math.sin(r))) * 180 / PI, D = clamp(2 * edge + 6, 120, 150), rest = 360 - 2 * D;
+    (DEBUG && window.__old ? [0, 125, 190, 315, 360] : [0, D, D + rest * .6, 2 * D + rest * .6, 360]).forEach((a, i) => { YAWS[i] = a * PI / 180; }); shows.forEach((s, i) => { s.hold.rotation.y = -YAWS[i]; });
+  }
+
   /* mots écrits par la poussière */
-  function words() {
+  const TXT = (document.body.dataset.words || 'sur mesure|sans abonnement|à Lyon').split('|'), sizes = [.001, .001, .001]; let named = '';
+  const cut = (t, max) => { if (t.length <= max || !t.includes(' ')) return [t]; const m = t.length / 2, sp = [...t.matchAll(/ /g)].map(x => x.index).sort((a, b) => Math.abs(a - m) - Math.abs(b - m))[0]; return [t.slice(0, sp), t.slice(sp + 1)]; };
+  function words(only) {
     const por = H > W, zw = .85, fl = FL * .62, oc = document.createElement('canvas'), sc = Math.min(2, 1600 / W), ow = Math.round(W * sc), oh = Math.round(H * sc); oc.width = ow; oc.height = oh;
-    const o = oc.getContext('2d', { willReadFrequently: true }); let area = 0;
-    [['sur mesure'], ['sans', 'abonnement'], ['à Lyon']].forEach((L, w) => {
-      if (!por) L = [L.join(' ')]; o.clearRect(0, 0, ow, oh); let fs = 200; o.font = `italic 400 ${fs}px "Instrument Serif", Georgia, serif`; const mw = Math.max(...L.map(l => o.measureText(l).width));
+    const o = oc.getContext('2d', { willReadFrequently: true });
+    [TXT[0], TXT[1], named || TXT[2]].forEach((t, w) => { if (only !== undefined && w !== only) return;
+      const L = cut(t, por ? 11 : 20); o.clearRect(0, 0, ow, oh); let fs = 200; o.font = `italic 400 ${fs}px "Instrument Serif", Georgia, serif`; const mw = Math.max(...L.map(l => o.measureText(l).width));
       fs = Math.min(fs * ow * (por ? .86 : .78) / mw, oh * (por ? .24 : .44)); o.font = `italic 400 ${fs}px "Instrument Serif", Georgia, serif`; o.textAlign = 'center'; o.textBaseline = 'middle';
       try { o.letterSpacing = (-fs * .015) + 'px'; } catch (e) { /* ancien navigateur */ }
       L.forEach((l, k) => o.fillText(l, ow / 2, oh / 2 + (k - (L.length - 1) / 2) * fs * .86));
       const k2 = document.createElement('canvas'); k2.width = ow; k2.height = oh; k2.getContext('2d').drawImage(oc, 0, 0); const q2 = WM[w].material.uniforms.uT; if (q2.value) q2.value.dispose(); q2.value = new CanvasTexture(k2); q2.value.generateMipmaps = false; q2.value.minFilter = LinearFilter; q2.value.premultiplyAlpha = false;
       const d = o.getImageData(0, 0, ow, oh).data, pts = []; for (let i = 0, n = ow * oh; i < n; i++) if (d[i * 4 + 3] > 140) pts.push(i);
-      area = Math.max(area, pts.length / sc / sc); const T = w < 2 ? W12 : W3R, of = w === 1 ? 2 : 0, st = pts.length / ND, sh = (i) => (i * 7919 + w * 131) % ND;
+      sizes[w] = clamp(Math.sqrt(pts.length / sc / sc / ND) * .84, .7, 1.7) * zw / fl; const T = w < 2 ? W12 : W3R, of = w === 1 ? 2 : 0, st = pts.length / ND, sh = (i) => (i * 7919 + w * 131) % ND;
       for (let i = 0; i < ND; i++) { const q = pts[Math.min(pts.length - 1, ((sh(i) + Math.random()) * st) | 0)] || 0; T.array[i * 4 + of] = ((q % ow) + Math.random() - ow / 2) / sc * zw / fl; T.array[i * 4 + of + 1] = -(((q / ow) | 0) + Math.random() - oh / 2) / sc * zw / fl; }
     });
     WM.forEach(m => { m.scale.set(W * zw / fl, H * zw / fl, 1); m.position.set(0, 0, .05 - zw); });
-    W12.needsUpdate = W3R.needsUpdate = true; D.uWZ.value = .05 - zw; sizeW = clamp(Math.sqrt(area / ND) * .84, .7, 1.7) * zw / fl;
+    W12.needsUpdate = W3R.needsUpdate = true; D.uWZ.value = .05 - zw;
   }
 
   /* ---------- État et textes ---------- */
   let wdone = false, vel = 0, spin2 = 0, dark = false, c = 0, cT = 0, ay = AY0, boost = 0, satA = 2.25, time = 0, intro = STATIC ? 1 : 0, flash = 0, formedB = false, mx = 0, my = 0, tmx = 0, tmy = 0, push = 0, tpush = 0, HI = -1;
-  const panels = $$('.panel[data-in]').map(el => ({ el, a: +el.dataset.in, b: +el.dataset.out, box: el.querySelector('.box'), v: -1 }));
+  const panels = $$('.panel[data-in]').map(el => ({ el, a: +el.dataset.in, b: +el.dataset.out, f: +el.dataset.f || .14, box: el.querySelector('.box'), v: -1 }));
   const tags = $$('.tag'), lead = $$('.leads line'), leadD = $$('.leads circle');
   tags.forEach((el, k) => { const on = () => { HI = k; }, off = () => { if (HI === k) HI = -1; }; el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off); el.addEventListener('focus', on); el.addEventListener('blur', off); });
   const letters = $$('.mark .l'), finals = $$('.final-txt, .final-cta, .foot'), opSat = document.querySelector('.op-sat'), opW = document.querySelector('.orbit-prog'), leads = document.querySelector('.leads');
@@ -176,6 +202,14 @@ function run() {
   const MAP = [1, 0, 2];   /* chaque formule va vers l'orbite la plus proche, sans croiser les traits */
   const DK = [[2.92, 3.3, 0, 1], [4.26, 4.52, 1, 2], [4.62, 4.74, 2, 3], [4.85, 4.98, 3, 4], [5.1, 5.3, 4, 5], [8.08, 8.46, 5, 1]];
   const v3 = new Vector3(), rot4 = new Matrix4(), T4 = new Matrix4();
+
+  /* le visiteur donne le nom de son entreprise : la poussière l'écrit, puis il revient dans le globe et à la fin */
+  let nk = 0; const nf = document.getElementById('nf');
+  if (nf) nf.addEventListener('submit', e => {
+    e.preventDefault(); const t = nf.nom.value.replace(/\s+/g, ' ').trim().slice(0, 32); named = t; words(2); nk = Math.min(nk, .35);
+    document.querySelectorAll('[data-you]').forEach(el => { if (el.dataset.def === undefined) el.dataset.def = el.textContent; el.textContent = t || el.dataset.def; });
+    nf.classList.toggle('done', !!t); nf.nom.blur();
+  });
 
   function frame(dt) {
     const k = clamp(dt / 16.667, .25, 3); time += dt / 1000; if (STATIC) c = cT = 3.45; if (intro < 1) intro = Math.min(1, intro + dt / 2900 * (c > .05 ? 3 : 1));
@@ -210,17 +244,23 @@ function run() {
     v3.set(Math.cos(satA) * RR[0], 0, Math.sin(satA) * RR[0]).applyMatrix3(RM[0]); guide(gs);
 
     /* poussière */
+    nk = clamp(nk + dt / 1300 * (named && c < .16 && intro >= 1 ? 1 : -1.6), 0, 1); if (c > .9) nk = 0;
+    if (nk > 0) { const q = 5, s = .62 * q / (.85 * FLk) * (por ? 1 : .84); cam.getWorldDirection(fw); rt.crossVectors(fw, up.set(0, 1, 0)).normalize(); up.crossVectors(rt, fw); D.uHX.value.copy(rt).multiplyScalar(s); D.uHY.value.copy(up).multiplyScalar(s); D.uHS.value = s; D.uHP.value.copy(cam.position).addScaledVector(fw, q).addScaledVector(up, H * (por ? .2 : .2) * q / (FL * FLk)); U.uMask.value *= 1 - nk; }
+    uCA.value = STATIC ? 0 : smooth(.55, .95, intro) * (1 - smooth(2.78, 3.0, c)) * (1 - .82 * nk); clothM.visible = uCA.value > .003; threads.material.uniforms.uLineA.value *= 1 - .8 * nk; nodes.material.uniforms.uNodeA.value *= 1 - .85 * nk;
     let a = 0, b = 0, m = 0; for (const s of DK) if (c >= s[0]) { if (c < s[1]) { a = s[2]; b = s[3]; m = (c - s[0]) / (s[1] - s[0]); } else { a = s[3]; b = a; m = 0; } } if (STATIC) { a = 1; m = 0; }
+    if (c < 1 && nk > 0) { a = 0; b = 6; m = nk; }
     D.uFrom.value = a; D.uTo.value = b; D.uMix.value = m; D.uRingA.value = lerp(1, .3, gT);
 
-    let solid = 0; WM.forEach((w, i) => { const s = smooth(DK[i + 1][1] - .03, DK[i + 1][1] + .015, c) * (1 - smooth(DK[i + 2][0] - .005, DK[i + 2][0] + .03, c)); w.visible = s > .004; w.material.uniforms.uA.value = s; solid = Math.max(solid, s); }); D.uSizeW.value = sizeW; D.uSolid.value = smooth(.35, 1, solid);
+    let solid = 0; WM.forEach((w, i) => { const s = smooth(DK[i + 1][1] - .03, DK[i + 1][1] + .015, c) * (1 - smooth(DK[i + 2][0] - .005, DK[i + 2][0] + .03, c)); w.visible = s > .004; w.material.uniforms.uA.value = s; solid = Math.max(solid, s); }); D.uSizeW.value = sizes[c < 1 ? 2 : clamp(Math.max(a, b) - 2, 0, 2)]; D.uSolid.value = smooth(.35, 1, solid);
 
     /* réalisation */
-    shows.forEach((s, i) => { const t0 = i ? STOP[i] - .5 : 5.18, out = i === 3 ? (c < 8.07 ? 1 : 0) : 1 - smooth(STOP[i] + .5, STOP[i] + .56, c), sh = smooth(t0, t0 + .08, c) * out, show = s.show; show.visible = sh > .002 && !!s.uTex.value; s.uShow.value = sh; if (!show.visible) return; const sd = i % 2 ? -1 : 1, yo = -1.3 * ALT(YAWS[i]); const z = -.52, dist = .4 - z, hw = W / 2 / (FL * .62) * dist, hh = H / 2 / (FL * .62) * dist, e = eOut3(clamp((c - t0) / (i ? .42 : .34), 0, 1)), w = por ? hw * 1.72 : Math.min(hw * .98, hh * 2.1), dr = clamp(c - STOP[i], -.6, .6);
+    shows.forEach((s, i) => { const t0 = i ? STOP[i] - (i === 2 ? .44 : .6) : 5.18, out = i === 3 ? (c < 8.07 ? 1 : 0) : 1 - smooth(STOP[i] + .5, STOP[i] + .56, c), sh = smooth(t0, t0 + .08, c) * out, show = s.show; show.visible = sh > .002 && !!s.uTex.value; s.uShow.value = sh; if (!show.visible) { s.t = 0; return; }
+      /* la page défile dans l'écran */
+      if (Math.abs(c - STOP[i]) < .34) s.t += dt / 1000; { const D1 = 1.1, D2 = 7, q = Math.max(0, s.t - D1) % (2 * D2 + 2.4), r = q < D2 ? q / D2 : q < D2 + 1.2 ? 1 : q < 2 * D2 + 1.2 ? 1 - (q - D2 - 1.2) / D2 : 0; s.uOf.value = (1 - s.uWin.value) * (r < .5 ? 2 * r * r : 1 - 2 * (1 - r) * (1 - r)); } const sd = i % 2 ? -1 : 1, yo = -1.3 * ALT(YAWS[i]); const z = -.52, { w, off: ox, hw, hh } = LAY, e = eOut3(clamp((c - t0) / (i ? .42 : .34), 0, 1)), dr = clamp(c - STOP[i], -.6, .6);
       show.scale.setScalar(w); /* le dernier écran glisse hors de la vue avant la sortie du globe */
-      const off = i === 3 ? smooth(7.88, 8.06, c) * hw * .75 : 0; show.position.set((por ? 0 : sd * hw * .36) - off, yo + (por ? hh * .2 : 0) - (1 - e) * .5, z - (1 - e) * .3); show.rotation.set(.04 + my * .07 + (1 - e) * .9, sd * (por ? -.16 : -.36) + mx * .12 - dr * .22 + sd * (1 - e) * -.7, .012 * sd); });
+      const off = i === 3 ? smooth(7.88, 8.06, c) * hw * .75 : i === 1 ? smooth(6.54, 6.78, c) * hw * 1.1 : 0; show.position.set(sd * ox - off, yo + (por ? hh * .2 : 0) - (1 - e) * .5, z - (1 - e) * .3); show.rotation.set(.04 + my * .07 + (1 - e) * .9, sd * (por ? -.16 : -.36) + mx * .12 - dr * .22 + sd * (1 - e) * -.7, .012 * sd); });
 
-    renderer.render(scene, cam); if (!STATIC) dom(gs);
+    if (DEBUG && window.__dry) scene.updateMatrixWorld(); else renderer.render(scene, cam); if (!STATIC) dom(gs);
   }
 
   /* le satellite orange : posé sur la toile, puis en orbite, puis autour de la vue, enfin sur le bouton */
@@ -240,22 +280,25 @@ function run() {
   }
 
   /* titre d'ouverture : mot par mot */
-  const wds = []; if (!STATIC) { const h1 = document.querySelector('h1'); [...h1.childNodes].forEach(n => { const box = n.nodeType === 3 ? n : n.firstChild; const f = document.createDocumentFragment(); box.textContent.split(/(\s+)/).forEach(w => { if (!w.trim()) { f.append(w); return; } const s = document.createElement('span'), i = document.createElement('span'); s.className = 'wd'; i.textContent = w; s.append(i); f.append(s); wds.push(i); }); box.replaceWith(f); }); }
+  const split = h1 => { const wds = []; [...h1.childNodes].forEach(n => { const box = n.nodeType === 3 ? n : n.firstChild; const f = document.createDocumentFragment(); box.textContent.split(/(\s+)/).forEach(w => { if (!w.trim()) { f.append(w); return; } const s = document.createElement('span'), i = document.createElement('span'); s.className = 'wd'; i.textContent = w; s.append(i); f.append(s); wds.push(i); }); box.replaceWith(f); }); return wds; };
+  const wds = STATIC ? [] : split(document.querySelector('h1')); if (!STATIC) panels.forEach(p => { const t = p.a < 0 ? null : p.el.querySelector('.say, h2:not(.final-title)'); p.w = t ? split(t) : []; });
+  const ringsP = panels.find(p => p.el.classList.contains('p-rings')), nav = $$('.menu [data-c]');
   const pr = new Vector3(), set = (el, a) => { for (const n in a) el.setAttribute(n, a[n]); };
   function dom() {
-    for (const p of panels) { let v = smooth(p.a, p.a + .14, c) * (1 - smooth(p.b - .14, p.b, c)); if (p.a < 0) v = (1 - smooth(p.b - .2, p.b, c)) * smooth(.42, .5, intro); if (Math.abs(v - p.v) < .002) continue; p.v = v; p.el.style.opacity = v.toFixed(3); p.el.style.visibility = v > .01 ? 'visible' : 'hidden'; if (p.box) p.box.style.transform = `translateY(${((1 - v) * 26).toFixed(1)}px)`; }
+    for (const p of panels) { let v = smooth(p.a, p.a + p.f, c) * (1 - smooth(p.b - p.f, p.b, c)); if (p.a < 0) v = (1 - smooth(p.b - .2, p.b, c)) * smooth(.42, .5, intro); if (Math.abs(v - p.v) < .002) continue; p.v = v; p.el.style.opacity = v.toFixed(3); p.el.style.visibility = v > .01 ? 'visible' : 'hidden'; if (p.box) p.box.style.transform = `translateY(${((1 - v) * 14).toFixed(1)}px)`; const n = p.w.length, up2 = c > (p.a + p.b) / 2 ? -1 : 1; for (let i = 0; i < n; i++) p.w[i].style.transform = `translateY(${(up2 * (1 - eOut3(clamp(v * (1 + n * .09) - i * .09, 0, 1))) * 112).toFixed(1)}%)`; }
+    for (const a of nav) { const on = c >= +a.dataset.a && c < +a.dataset.b; if (a.on !== on) { a.on = on; on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); } }
     if (intro < 1 || !wdone) { wds.forEach((w, i) => { w.style.transform = `translateY(${((1 - eOut3(clamp((intro - .45 - i * .06) / .28, 0, 1))) * 115).toFixed(1)}%)`; }); wdone = intro >= 1; }
     for (const l of letters) { const d = +l.style.getPropertyValue('--d'); l.style.setProperty('--lp', eOut3(smooth(8.62 + d * .03, 8.8 + d * .03, c)).toFixed(3)); }
     const fo = smooth(8.76, 8.9, c).toFixed(3); for (const f of finals) f.style.setProperty('--fo', fo);
-    opSat.style.transform = `rotate(${(c / CEND * 360).toFixed(1)}deg)`; opW.style.opacity = (1 - smooth(8.5, 8.65, c)).toFixed(3);
+    opSat.style.transform = `rotate(${(c / CEND * 360).toFixed(1)}deg)`; opW.style.opacity = (smooth(.45, .7, c) * (1 - smooth(8.5, 8.65, c))).toFixed(3);
     const dk = (c > 3.93 && c < 4.1) || (c > 8.2 && c < 8.28); if (dk !== dark) { dark = dk; de.classList.toggle('on-dark', dk); }
     /* traits entre chaque formule et son orbite */
     const wide = W > 1100 && W > H * 1.2; if (wide !== hooked) { hooked = wide; de.classList.toggle('hooked', wide); if (!wide) tags.forEach(t => { t.parentNode.style.transform = ''; }); }
-    const vr = wide ? panels[3].v : 0; leads.style.opacity = Math.max(0, vr).toFixed(3); if (vr < .02) return;
+    const vr = wide ? ringsP.v : 0; leads.style.opacity = Math.max(0, vr).toFixed(3); if (vr < .02) return;
     pr.set(0, 0, 0).project(cam); const gx = (pr.x + 1) * W / 2, gy = (1 - pr.y) * H / 2, dc = cam.position.length(), rp = FL * FLk / Math.sqrt(dc * dc - 1);
     /* chaque étiquette est accrochée à un point de son anneau : elle suit la caméra et grandit avec la proximité */
     for (let i = 0; i < 3; i++) { const o = MAP[i], [ax, ay2, side] = SPOT[i], tx = ax * W, ty = ay2 * H; let bd = 1e12, bx = 0, by = 0, bz = 5;
-      for (let j = 0; j < 240; j++) { const t = j / 240 * TAU; v3.set(Math.cos(t) * RR[o], 0, Math.sin(t) * RR[o]).applyMatrix3(RM[o]); const dz = v3.distanceTo(cam.position), hid = dz > dc; pr.copy(v3).project(cam); const x = (pr.x + 1) * W / 2, y = (1 - pr.y) * H / 2; if (pr.z > 1 || x < 8 || x > W - 8 || y < 70 || y > H - 40 || (hid && Math.hypot(x - gx, y - gy) < rp * 1.02)) continue; const d = (x - tx) ** 2 + (y - ty) ** 2; if (d < bd) { bd = d; bx = x; by = y; bz = dz; } }
+      for (let j = 0; j < 240; j++) { const t = j / 240 * TAU; v3.set(Math.cos(t) * RR[o], 0, Math.sin(t) * RR[o]).applyMatrix3(RM[o]); const dz = v3.distanceTo(cam.position), hid = dz > dc; pr.copy(v3).project(cam); const x = (pr.x + 1) * W / 2, y = (1 - pr.y) * H / 2; if (pr.z > 1 || x < 8 || x > W - 8 || y < 118 || y > H - 40 || (hid && Math.hypot(x - gx, y - gy) < rp * 1.02)) continue; const d = (x - tx) ** 2 + (y - ty) ** 2; if (d < bd) { bd = d; bx = x; by = y; bz = dz; } }
       if (bd > 1e11) { bx = tx; by = ty; } const A = anch[i]; if (vr < .06 || !A.on) { A.x = bx; A.y = by; A.on = 1; } A.x += (bx - A.x) * .25; A.y += (by - A.y) * .25;
       const h = rings[o].h, sc = clamp(5.6 / bz, .9, 1.12) * lerp(.7, 1, vr), gap = 30, tw = tags[i].offsetWidth, X = side > 0 ? A.x + gap : Math.max(20, A.x - gap - tw * sc);
       tags[i].parentNode.style.transform = `translate(${X.toFixed(1)}px,${(A.y - 24 * sc).toFixed(1)}px) scale(${sc.toFixed(3)})`;
@@ -263,15 +306,16 @@ function run() {
   }
 
   /* ---------- Défilement, souris, qualité ---------- */
-  const maxS = () => Math.max(1, de.scrollHeight - innerHeight), onScroll = () => { cT = clamp(scrollY / maxS(), 0, 1) * CEND; };
+  const maxS = () => Math.max(1, de.scrollHeight - innerHeight), onScroll = () => { cT = toC(clamp(scrollY / maxS(), 0, 1) * STOT); };
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; tmx = (e.clientX / innerWidth - .5) * 2; tmy = (e.clientY / innerHeight - .5) * 2; tpush = 1; }, { passive: true });
   document.addEventListener('pointerleave', () => { tpush = 0; });
-  addEventListener('click', e => { if (e.target.closest('a, summary, details')) return; U.uPulse.value.set((e.clientX / innerWidth - .5) * 2, -(e.clientY / innerHeight - .5) * 2, 0, 1); });
+  addEventListener('click', e => { if (e.target.closest('a, summary, details, form, button')) return; U.uPulse.value.set((e.clientX / innerWidth - .5) * 2, -(e.clientY / innerHeight - .5) * 2, 0, 1); });
   $$('.js-contact').forEach(a => a.addEventListener('click', e => { e.preventDefault(); if (STATIC) { document.getElementById('contact').scrollIntoView(); return; } scrollTo({ top: maxS(), behavior: 'smooth' }); const b = document.querySelector('.final-cta .btn'); if (b) setTimeout(() => b.focus({ preventScroll: true }), 1800); }));
+  $$('.menu [data-c]').forEach(a => a.addEventListener('click', e => { if (STATIC) return; e.preventDefault(); scrollTo({ top: toS(+a.dataset.c) / STOT * maxS(), behavior: 'smooth' }); }));
   $$('.js-top').forEach(a => a.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: STATIC ? 'auto' : 'smooth' }); }));
   let rz = 0, lw = innerWidth, lh = innerHeight;
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (MOBILE && innerWidth === lw && Math.abs(innerHeight - lh) < 130) return; lw = innerWidth; lh = innerHeight; measure(); onScroll(); if (STATIC) frame(16); }, 140); });
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (MOBILE && document.activeElement && document.activeElement.id === 'nom') return; if (MOBILE && innerWidth === lw && Math.abs(innerHeight - lh) < 130) return; lw = innerWidth; lh = innerHeight; measure(); onScroll(); if (STATIC) frame(16); }, 140); });
 
   /* si l'appareil peine, la scène s'allège toute seule */
   let last = 0, acc = 0, cnt = 0, level = 0, lost = false;
@@ -280,7 +324,7 @@ function run() {
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
   cv.addEventListener('webglcontextrestored', () => { lost = false; last = 0; requestAnimationFrame(loop); });
   function start() { loadShots(); measure(); onScroll(); c = cT; if (STATIC) { frame(16); return; } if (scrollY > 4) intro = 1;
-    if (DEBUG && location.search === '?test') { window.__seek = (v, t, i) => { cT = c = v; time = t || 3; intro = i === undefined ? 1 : i; formedB = v > 2.86; flash = 0; frame(.001); }; window.__mouse = (x, y) => { mx = tmx = x; my = tmy = y; push = tpush = 1; }; return; }
+    if (DEBUG && location.search === '?test') { window.__seek = (v, t, i) => { cT = c = v; time = t || 3; intro = i === undefined ? 1 : i; formedB = v > 2.86; flash = 0; frame(.001); }; window.__name = t => { nf.nom.value = t; nf.requestSubmit(); nk = 1; for (let i = 0; i < 2; i++) frame(.001); nk = 1; frame(.001); }; window.__quads = () => shows.filter(s => s.show.visible).map(s => ({ n: s.file, a: s.uShow.value, q: [[-.52, -.3], [.52, -.3], [.52, .3], [-.52, .3]].map(([x, y]) => { const p = new Vector3(x, y, 0).applyMatrix4(s.show.matrixWorld), d = p.clone().applyMatrix4(cam.matrixWorldInverse).z; p.project(cam); return [p.x, p.y, d]; }) })); window.__mouse = (x, y) => { mx = tmx = x; my = tmy = y; push = tpush = 1; }; return; }
     requestAnimationFrame(loop); }
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { slotDirty = true; }); ro.observe(document.querySelector('.final')); }   /* le globe reste dans le O si la mise en page bouge */
   scrollTo(0, 0); let go = false; const once = () => { if (!go) { go = true; start(); } };
