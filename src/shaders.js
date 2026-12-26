@@ -35,10 +35,10 @@ export const COMMON = /* glsl */`
 
 export const DUST_V = COMMON + /* glsl */`
   attribute vec2 aLP; attribute vec4 aM, aW12, aW3R;
-  uniform float uSolid, uFrom, uTo, uMix, uIntro, uWZ, uSizeW, uSize, uRingA; uniform mat3 uRM[3]; uniform vec3 uRR;
+  uniform float uSpin, uSolid, uFrom, uTo, uMix, uIntro, uWZ, uSizeW, uSize, uRingA; uniform mat3 uRM[3]; uniform vec3 uRR;
   varying vec3 vC; varying float vA, vSoft;
   vec3 ringPos(){
-    int i = int(aW3R.z + .5); float a = aW3R.w + uTime*(i == 1 ? -.045 : .06), r = i == 0 ? uRR.x : i == 1 ? uRR.y : uRR.z;
+    int i = int(aW3R.z + .5); float a = aW3R.w + uSpin*(i == 1 ? -.045 : .06), r = i == 0 ? uRR.x : i == 1 ? uRR.y : uRR.z;
     float k = aM.z - .5, j = aM.y - .5; r *= 1. + k*k*k*.9;
     vec3 p = vec3(cos(a)*r, j*j*j*.55, sin(a)*r);
     return i == 0 ? uRM[0]*p : i == 1 ? uRM[1]*p : uRM[2]*p;
@@ -183,7 +183,7 @@ export const RING_F = /* glsl */`
   void main(){
     if (vU > uProg) discard; vec3 n = normalize(vN), v = normalize(vV); float l = dot(n, normalize(vec3(-.4, .8, .5)));
     vec3 c = mix(vec3(.08, .36, .88), vec3(.36, .68, 1.), .5 + .5*l) + pow(max(dot(reflect(-v, n), normalize(vec3(-.4, .8, .5))), 0.), 24.)*.8;
-    float t = fract(uSat - vU), tr = uHasSat*pow(max(0., 1. - t/.2), 2.); c = mix(c, vec3(.78, .92, 1.), tr*.8);
+    float t = fract(uSat - vU), tr = uHasSat*pow(max(0., 1. - t/.2), 2.); c = mix(c, vec3(1., .52, .12), min(1., tr*1.25));
     float head = 1. - smoothstep(0., .05, uProg - vU); head *= step(uProg, .999); c = mix(c, vec3(1.), head*.7);
     gl_FragColor = vec4(c, clamp(uA + tr*.4 + uH*.4, 0., 1.));
   }`;
