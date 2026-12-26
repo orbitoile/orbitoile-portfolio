@@ -301,3 +301,8 @@ html:not(.js) .menu { position: static; visibility: visible; opacity: 1; transfo
   .live .nf { flex: none; width: 420px; }
   .live .p-hero .cue { display: none; }
 }
+
+/* toucher ou faire glisser la scène ne sélectionne pas les textes ; le champ, l'e-mail et les mentions restent copiables */
+.live body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.live input, .live .final-cta .link, .live .legal p { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.live img, .live a { -webkit-user-drag: none; }
